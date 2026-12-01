@@ -1,463 +1,227 @@
---// STUDIO AUDIO HUB PRO (Arceus X NEO & Delta X)
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
-local SoundService = game:GetService("SoundService")
-local MarketplaceService = game:GetService("MarketplaceService")
-local RunService = game:GetService("RunService")
+local DEFAULT_BG = "" -- Dán link raw ảnh GitHub hoặc ID ảnh Roblox vào đây
 
-local player = Players.LocalPlayer
-local okHui, hui = pcall(function() return gethui and gethui() end)
-local root = (okHui and hui) or player:WaitForChild("PlayerGui")
-
+local P, UIS, SS, MS, RS = game:GetService("Players"), game:GetService("UserInputService"), game:GetService("SoundService"), game:GetService("MarketplaceService"), game:GetService("RunService")
+local okH, hui = pcall(function() return gethui and gethui() end)
+local root = (okH and hui) or P.LocalPlayer:WaitForChild("PlayerGui")
 if root:FindFirstChild("StudioAudioHub") then root.StudioAudioHub:Destroy() end
-for _, s in ipairs(SoundService:GetChildren()) do
-	if s.Name == "SAH_Music" or s.Name == "SAH_Bye" then s:Destroy() end
+for _, s in ipairs(SS:GetChildren()) do if s.Name == "SAH_M" or s.Name == "SAH_B" then s:Destroy() end end
+
+local function mk(p, c, t)
+	local o = Instance.new(c)
+	for k, v in pairs(t or {}) do o[k] = v end
+	o.Parent = p
+	return o
 end
 
-local function mk(parent, class, props)
-	local obj = Instance.new(class)
-	for k, v in pairs(props or {}) do obj[k] = v end
-	obj.Parent = parent
-	return obj
-end
-
---== 4 BẢNG MÀU STUDIO ==--
-local THEMES = {
-	{name = "Cyber", c1 = Color3.fromRGB(0, 175, 255), c2 = Color3.fromRGB(0, 255, 195), btn = Color3.fromRGB(0, 150, 135)},
-	{name = "Sakura", c1 = Color3.fromRGB(255, 95, 165), c2 = Color3.fromRGB(165, 110, 255), btn = Color3.fromRGB(210, 65, 135)},
-	{name = "Sunset", c1 = Color3.fromRGB(255, 175, 40), c2 = Color3.fromRGB(255, 75, 95), btn = Color3.fromRGB(215, 110, 30)},
-	{name = "Emerald", c1 = Color3.fromRGB(35, 225, 130), c2 = Color3.fromRGB(0, 185, 160), btn = Color3.fromRGB(20, 155, 95)}
+local TH = {
+	{n="Mono Blush", c1=Color3.fromRGB(255,165,195), c2=Color3.fromRGB(235,240,250), b=Color3.fromRGB(215,95,140)},
+	{n="Cyber", c1=Color3.fromRGB(0,175,255), c2=Color3.fromRGB(0,255,195), b=Color3.fromRGB(0,150,135)},
+	{n="Sakura", c1=Color3.fromRGB(255,95,165), c2=Color3.fromRGB(165,110,255), b=Color3.fromRGB(210,65,135)},
+	{n="Sunset", c1=Color3.fromRGB(255,175,40), c2=Color3.fromRGB(255,75,95), b=Color3.fromRGB(215,110,30)},
+	{n="Emerald", c1=Color3.fromRGB(35,225,130), c2=Color3.fromRGB(0,185,160), b=Color3.fromRGB(20,155,95)}
 }
-local themeIdx = 1
-local themeObjects = {grads = {}, accents = {}}
+local tIdx, grads, accs = 1, {}, {}
+local function rG(g) table.insert(grads, g) return g end
+local function rA(a) table.insert(accs, a) return a end
 
-local function regGrad(g) table.insert(themeObjects.grads, g) return g end
-local function regAccent(o) table.insert(themeObjects.accents, o) return o end
+local gui = mk(root, "ScreenGui", {Name="StudioAudioHub", ResetOnSpawn=false, IgnoreGuiInset=true})
+local openBtn = mk(gui, "TextButton", {AnchorPoint=Vector2.new(0.5,0.5), Size=UDim2.new(0,48,0,48), Position=UDim2.new(0,36,0.45,0), BackgroundColor3=Color3.fromRGB(14,16,22), Text="🎧", TextSize=21, AutoButtonColor=false, ZIndex=100})
+mk(openBtn, "UICorner", {CornerRadius=UDim.new(1,0)})
+local openG = rG(mk(mk(openBtn, "UIStroke", {Thickness=2, ApplyStrokeMode=Enum.ApplyStrokeMode.Border, Color=Color3.new(1,1,1)}), "UIGradient", {}))
 
-local gui = mk(root, "ScreenGui", {Name = "StudioAudioHub", ResetOnSpawn = false, IgnoreGuiInset = true})
+local frame = mk(gui, "Frame", {AnchorPoint=Vector2.new(0.5,0.5), Size=UDim2.new(0,340,0,330), Position=UDim2.new(0.5,0,0.5,0), BackgroundColor3=Color3.fromRGB(12,14,20), BackgroundTransparency=0.08, Visible=false, Active=true})
+mk(frame, "UICorner", {CornerRadius=UDim.new(0,16)})
+local mainG = rG(mk(mk(frame, "UIStroke", {Thickness=1.6, ApplyStrokeMode=Enum.ApplyStrokeMode.Border, Color=Color3.new(1,1,1)}), "UIGradient", {}))
 
---== NÚT NỔI MỞ HUB ==--
-local openBtn = mk(gui, "TextButton", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 50, 0, 50), Position = UDim2.new(0, 44, 1, -90),
-	BackgroundColor3 = Color3.fromRGB(14, 16, 24), Text = "🎧", TextSize = 22, AutoButtonColor = false, ZIndex = 100
-})
-mk(openBtn, "UICorner", {CornerRadius = UDim.new(1, 0)})
-local openGrad = regGrad(mk(mk(openBtn, "UIStroke", {Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.new(1, 1, 1)}), "UIGradient", {}))
+local bgImg = mk(frame, "ImageLabel", {Size=UDim2.fromScale(1,1), BackgroundTransparency=1, Image="", ScaleType=Enum.ScaleType.Crop, ImageTransparency=0.15, Visible=false, ZIndex=1})
+mk(bgImg, "UICorner", {CornerRadius=UDim.new(0,16)})
+local bgOv = mk(frame, "Frame", {Size=UDim2.fromScale(1,1), BackgroundColor3=Color3.fromRGB(8,10,15), BackgroundTransparency=0.42, BorderSizePixel=0, Visible=false, ZIndex=2})
+mk(bgOv, "UICorner", {CornerRadius=UDim.new(0,16)})
+local ct = mk(frame, "Frame", {Size=UDim2.fromScale(1,1), BackgroundTransparency=1, ZIndex=3})
 
---== KHUNG CHÍNH ==--
-local frame = mk(gui, "Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 340, 0, 332), Position = UDim2.new(0.5, 0, 0.5, 0),
-	BackgroundColor3 = Color3.fromRGB(11, 13, 19), BackgroundTransparency = 0.04, Visible = false, Active = true
-})
-mk(frame, "UICorner", {CornerRadius = UDim.new(0, 16)})
-local mainGrad = regGrad(mk(mk(frame, "UIStroke", {Thickness = 1.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.new(1, 1, 1)}), "UIGradient", {}))
+local tBar = mk(ct, "Frame", {Size=UDim2.new(1,0,0,40), BackgroundTransparency=1})
+local bdg = rA(mk(tBar, "Frame", {Size=UDim2.new(0,24,0,24), Position=UDim2.new(0,12,0.5,-12)}))
+mk(bdg, "UICorner", {CornerRadius=UDim.new(0,7)})
+mk(bdg, "TextLabel", {Size=UDim2.fromScale(1,1), BackgroundTransparency=1, Text="♪", Font=Enum.Font.GothamBlack, TextSize=14, TextColor3=Color3.new(1,1,1)})
+mk(tBar, "TextLabel", {Size=UDim2.new(0,145,1,0), Position=UDim2.new(0,42,0,0), BackgroundTransparency=1, Text="STUDIO AUDIO", Font=Enum.Font.GothamBlack, TextSize=13, TextXAlignment=Enum.TextXAlignment.Left, TextColor3=Color3.fromRGB(245,248,255)})
 
--- Đổ bóng mềm
-local shadow = mk(frame, "ImageLabel", {
-	BackgroundTransparency = 1, Image = "rbxassetid://5028857472", ImageTransparency = 0.5,
-	ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(24, 24, 276, 276),
-	Size = UDim2.new(1, 32, 1, 32), Position = UDim2.new(0, -16, 0, -16), ZIndex = 0
-})
-local shadowGrad = regGrad(mk(shadow, "UIGradient", {}))
-
---== HEADER ==--
-local titleBar = mk(frame, "Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1})
-local logoBadge = regAccent(mk(titleBar, "Frame", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(0, 14, 0.5, -13)}))
-mk(logoBadge, "UICorner", {CornerRadius = UDim.new(0, 8)})
-mk(logoBadge, "TextLabel", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "♪", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = Color3.new(1, 1, 1)})
-
-mk(titleBar, "TextLabel", {
-	Size = UDim2.new(0, 125, 1, 0), Position = UDim2.new(0, 48, 0, 0), BackgroundTransparency = 1,
-	Text = "STUDIO AUDIO", Font = Enum.Font.GothamBlack, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(240, 245, 255)
-})
-
-local proTag = mk(titleBar, "TextLabel", {
-	Size = UDim2.new(0, 34, 0, 16), Position = UDim2.new(0, 164, 0.5, -8), BackgroundColor3 = Color3.fromRGB(26, 31, 46),
-	Text = "PRO", Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Color3.fromRGB(160, 220, 255)
-})
-mk(proTag, "UICorner", {CornerRadius = UDim.new(0, 5)})
-
-local function headerBtn(offsetX, txt, bg, tc)
-	local b = mk(titleBar, "TextButton", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, offsetX, 0.5, 0), Size = UDim2.new(0, 28, 0, 26),
-		BackgroundColor3 = bg, Text = txt, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = tc
-	})
-	mk(b, "UICorner", {CornerRadius = UDim.new(0, 8)})
+local function hBtn(x, tx, bg, tc)
+	local b = mk(tBar, "TextButton", {AnchorPoint=Vector2.new(1,0.5), Position=UDim2.new(1,x,0.5,0), Size=UDim2.new(0,26,0,25), BackgroundColor3=bg, BackgroundTransparency=0.2, Text=tx, Font=Enum.Font.GothamBold, TextSize=12, TextColor3=tc})
+	mk(b, "UICorner", {CornerRadius=UDim.new(0,8)})
 	return b
 end
+local bgBtn = hBtn(-100, "🖼️", Color3.fromRGB(22,26,38), Color3.new(1,1,1))
+local thBtn = hBtn(-70, "🎨", Color3.fromRGB(22,26,38), Color3.new(1,1,1))
+local minBtn = hBtn(-40, "—", Color3.fromRGB(22,26,38), Color3.fromRGB(190,220,255))
+local clsBtn = hBtn(-10, "✖", Color3.fromRGB(55,20,32), Color3.fromRGB(255,125,160))
 
-local themeBtn = headerBtn(-76, "🎨", Color3.fromRGB(24, 28, 42), Color3.new(1, 1, 1))
-local minBtn = headerBtn(-43, "—", Color3.fromRGB(24, 28, 42), Color3.fromRGB(170, 210, 255))
-local closeBtn = headerBtn(-10, "✖", Color3.fromRGB(50, 20, 32), Color3.fromRGB(255, 115, 155))
+local card = mk(ct, "Frame", {Size=UDim2.new(1,-24,0,72), Position=UDim2.new(0,12,0,42), BackgroundColor3=Color3.fromRGB(14,17,25), BackgroundTransparency=0.32})
+mk(card, "UICorner", {CornerRadius=UDim.new(0,12)})
+mk(card, "UIStroke", {Thickness=1, Color=Color3.new(1,1,1), Transparency=0.85})
+local titleLbl = mk(card, "TextLabel", {Size=UDim2.new(1,-84,0,20), Position=UDim2.new(0,12,0,7), BackgroundTransparency=1, Text="Chưa chọn bài hát", Font=Enum.Font.GothamBold, TextSize=13, TextXAlignment=Enum.TextXAlignment.Left, TextTruncate=Enum.TextTruncate.AtEnd, TextColor3=Color3.fromRGB(248,250,255)})
+local pill = mk(card, "TextLabel", {AnchorPoint=Vector2.new(1,0), Size=UDim2.new(0,64,0,18), Position=UDim2.new(1,-10,0,8), BackgroundColor3=Color3.fromRGB(24,29,42), BackgroundTransparency=0.25, Text="READY", Font=Enum.Font.GothamBold, TextSize=9, TextColor3=Color3.fromRGB(255,185,210)})
+mk(pill, "UICorner", {CornerRadius=UDim.new(0,6)})
+local subLbl = mk(card, "TextLabel", {Size=UDim2.new(1,-24,0,15), Position=UDim2.new(0,12,0,27), BackgroundTransparency=1, Text="Dán SoundId bên dưới để bắt đầu", Font=Enum.Font.Gotham, TextSize=11, TextXAlignment=Enum.TextXAlignment.Left, TextTruncate=Enum.TextTruncate.AtEnd, TextColor3=Color3.fromRGB(190,200,220)})
 
---== THẺ THÔNG TIN BÀI HÁT & THANH TUA ==--
-local trackCard = mk(frame, "Frame", {
-	Size = UDim2.new(1, -24, 0, 74), Position = UDim2.new(0, 12, 0, 44),
-	BackgroundColor3 = Color3.fromRGB(18, 21, 31)
-})
-mk(trackCard, "UICorner", {CornerRadius = UDim.new(0, 12)})
-mk(trackCard, "UIStroke", {Thickness = 1, Color = Color3.fromRGB(45, 52, 75), Transparency = 0.4})
+local curT = mk(card, "TextLabel", {Size=UDim2.new(0,38,0,16), Position=UDim2.new(0,12,1,-21), BackgroundTransparency=1, Text="00:00", Font=Enum.Font.Code, TextSize=11, TextXAlignment=Enum.TextXAlignment.Left, TextColor3=Color3.fromRGB(210,220,240)})
+local maxT = mk(card, "TextLabel", {AnchorPoint=Vector2.new(1,0), Size=UDim2.new(0,38,0,16), Position=UDim2.new(1,-12,1,-21), BackgroundTransparency=1, Text="00:00", Font=Enum.Font.Code, TextSize=11, TextXAlignment=Enum.TextXAlignment.Right, TextColor3=Color3.fromRGB(210,220,240)})
+local sHit = mk(card, "TextButton", {AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(0.5,0,1,-13), Size=UDim2.new(1,-106,0,16), BackgroundTransparency=1, Text=""})
+local sTrk = mk(sHit, "Frame", {AnchorPoint=Vector2.new(0,0.5), Position=UDim2.new(0,0,0.5,0), Size=UDim2.new(1,0,0,5), BackgroundColor3=Color3.fromRGB(35,40,56), BackgroundTransparency=0.25, BorderSizePixel=0})
+mk(sTrk, "UICorner", {CornerRadius=UDim.new(1,0)})
+local sFill = mk(sTrk, "Frame", {Size=UDim2.new(0,0,1,0), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0})
+mk(sFill, "UICorner", {CornerRadius=UDim.new(1,0)})
+rG(mk(sFill, "UIGradient", {}))
 
-local trackTitle = mk(trackCard, "TextLabel", {
-	Size = UDim2.new(1, -86, 0, 20), Position = UDim2.new(0, 12, 0, 8), BackgroundTransparency = 1,
-	Text = "Chưa chọn bài hát", Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
-	TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(240, 245, 255)
-})
+local inp = mk(ct, "TextBox", {Size=UDim2.new(1,-68,0,34), Position=UDim2.new(0,12,0,122), PlaceholderText="Nhập SoundId hoặc ID/Link ảnh...", Text="", Font=Enum.Font.Gotham, TextSize=12, TextXAlignment=Enum.TextXAlignment.Left, BackgroundColor3=Color3.fromRGB(14,17,25), BackgroundTransparency=0.3, TextColor3=Color3.new(1,1,1), ClearTextOnFocus=false, ClipsDescendants=true})
+mk(inp, "UICorner", {CornerRadius=UDim.new(0,9)})
+mk(inp, "UIPadding", {PaddingLeft=UDim.new(0,10), PaddingRight=UDim.new(0,10)})
+mk(inp, "UIStroke", {Thickness=1, Color=Color3.new(1,1,1), Transparency=0.85})
 
-local statePill = mk(trackCard, "TextLabel", {
-	AnchorPoint = Vector2.new(1, 0), Size = UDim2.new(0, 66, 0, 18), Position = UDim2.new(1, -10, 0, 9),
-	BackgroundColor3 = Color3.fromRGB(28, 34, 50), Text = "READY", Font = Enum.Font.GothamBold, TextSize = 9,
-	TextColor3 = Color3.fromRGB(140, 225, 210)
-})
-mk(statePill, "UICorner", {CornerRadius = UDim.new(0, 6)})
+local pstBtn = mk(ct, "TextButton", {AnchorPoint=Vector2.new(1,0), Position=UDim2.new(1,-12,0,122), Size=UDim2.new(0,38,0,34), BackgroundColor3=Color3.fromRGB(20,24,36), BackgroundTransparency=0.25, Text="📋", TextSize=15, TextColor3=Color3.new(1,1,1)})
+mk(pstBtn, "UICorner", {CornerRadius=UDim.new(0,9)})
 
-local subStatus = mk(trackCard, "TextLabel", {
-	Size = UDim2.new(1, -24, 0, 15), Position = UDim2.new(0, 12, 0, 28), BackgroundTransparency = 1,
-	Text = "Dán SoundId bên dưới để bắt đầu phát", Font = Enum.Font.Gotham, TextSize = 11,
-	TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(145, 160, 185)
-})
+local playBtn = rA(mk(ct, "TextButton", {Size=UDim2.new(0.45,0,0,34), Position=UDim2.new(0,12,0,164), BackgroundTransparency=0.12, Text="▶ Phát nhạc", Font=Enum.Font.GothamBold, TextSize=13, TextColor3=Color3.new(1,1,1)}))
+mk(playBtn, "UICorner", {CornerRadius=UDim.new(0,9)})
+local stopBtn = mk(ct, "TextButton", {Size=UDim2.new(0.24,0,0,34), Position=UDim2.new(0.49,0,0,164), BackgroundColor3=Color3.fromRGB(36,22,34), BackgroundTransparency=0.2, Text="■ Dừng", Font=Enum.Font.GothamBold, TextSize=12, TextColor3=Color3.fromRGB(255,140,170)})
+mk(stopBtn, "UICorner", {CornerRadius=UDim.new(0,9)})
+local loopBtn = mk(ct, "TextButton", {AnchorPoint=Vector2.new(1,0), Size=UDim2.new(0.21,0,0,34), Position=UDim2.new(1,-12,0,164), BackgroundColor3=Color3.fromRGB(22,28,44), BackgroundTransparency=0.2, Text="🔁 On", Font=Enum.Font.GothamBold, TextSize=12, TextColor3=Color3.fromRGB(165,220,255)})
+mk(loopBtn, "UICorner", {CornerRadius=UDim.new(0,9)})
 
--- Thanh tua cảm ứng
-local curTime = mk(trackCard, "TextLabel", {
-	Size = UDim2.new(0, 38, 0, 16), Position = UDim2.new(0, 12, 1, -22), BackgroundTransparency = 1,
-	Text = "00:00", Font = Enum.Font.Code, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(185, 200, 225)
-})
-local maxTime = mk(trackCard, "TextLabel", {
-	AnchorPoint = Vector2.new(1, 0), Size = UDim2.new(0, 38, 0, 16), Position = UDim2.new(1, -12, 1, -22), BackgroundTransparency = 1,
-	Text = "00:00", Font = Enum.Font.Code, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(185, 200, 225)
-})
+local vBox = mk(ct, "Frame", {Size=UDim2.new(1,-24,0,28), Position=UDim2.new(0,12,0,206), BackgroundColor3=Color3.fromRGB(14,17,25), BackgroundTransparency=0.32})
+mk(vBox, "UICorner", {CornerRadius=UDim.new(0,8)})
+local vDn = mk(vBox, "TextButton", {Size=UDim2.new(0,34,1,0), BackgroundColor3=Color3.fromRGB(24,28,42), BackgroundTransparency=0.2, Text="−", Font=Enum.Font.GothamBold, TextSize=16, TextColor3=Color3.new(1,1,1)})
+mk(vDn, "UICorner", {CornerRadius=UDim.new(0,8)})
+local vUp = mk(vBox, "TextButton", {AnchorPoint=Vector2.new(1,0), Position=UDim2.new(1,0,0,0), Size=UDim2.new(0,34,1,0), BackgroundColor3=Color3.fromRGB(24,28,42), BackgroundTransparency=0.2, Text="+", Font=Enum.Font.GothamBold, TextSize=16, TextColor3=Color3.new(1,1,1)})
+mk(vUp, "UICorner", {CornerRadius=UDim.new(0,8)})
+local vLbl = mk(vBox, "TextLabel", {Size=UDim2.new(1,-72,1,0), Position=UDim2.new(0,36,0,0), BackgroundTransparency=1, Text="VOLUME 100%", Font=Enum.Font.Code, TextSize=11, TextColor3=Color3.fromRGB(215,228,248)})
 
-local seekHit = mk(trackCard, "TextButton", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -106, 0, 16),
-	BackgroundTransparency = 1, Text = ""
-})
-local seekTrack = mk(seekHit, "Frame", {
-	AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 0, 5),
-	BackgroundColor3 = Color3.fromRGB(32, 38, 55), BorderSizePixel = 0
-})
-mk(seekTrack, "UICorner", {CornerRadius = UDim.new(1, 0)})
-local seekFill = mk(seekTrack, "Frame", {Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0})
-mk(seekFill, "UICorner", {CornerRadius = UDim.new(1, 0)})
-regGrad(mk(seekFill, "UIGradient", {}))
-
-local seekKnob = mk(seekFill, "Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 11, 0, 11),
-	BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0
-})
-mk(seekKnob, "UICorner", {CornerRadius = UDim.new(1, 0)})
-
---== Ô NHẬP ID & DÁN NHANH ==--
-local input = mk(frame, "TextBox", {
-	Size = UDim2.new(1, -68, 0, 34), Position = UDim2.new(0, 12, 0, 126), PlaceholderText = "Nhập SoundId hoặc dán link...",
-	Text = "", Font = Enum.Font.Gotham, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
-	BackgroundColor3 = Color3.fromRGB(18, 21, 31), TextColor3 = Color3.new(1, 1, 1),
-	PlaceholderColor3 = Color3.fromRGB(115, 125, 150), ClearTextOnFocus = false, ClipsDescendants = true
-})
-mk(input, "UICorner", {CornerRadius = UDim.new(0, 9)})
-mk(input, "UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)})
-mk(input, "UIStroke", {Thickness = 1, Color = Color3.fromRGB(45, 52, 75), Transparency = 0.4})
-
-local pasteBtn = mk(frame, "TextButton", {
-	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 126), Size = UDim2.new(0, 38, 0, 34),
-	BackgroundColor3 = Color3.fromRGB(24, 29, 44), Text = "📋", TextSize = 15, TextColor3 = Color3.new(1, 1, 1)
-})
-mk(pasteBtn, "UICorner", {CornerRadius = UDim.new(0, 9)})
-mk(pasteBtn, "UIStroke", {Thickness = 1, Color = Color3.fromRGB(45, 52, 75), Transparency = 0.4})
-
---== CỤM NÚT ĐIỀU KHIỂN & ÂM LƯỢNG ==--
-local playBtn = regAccent(mk(frame, "TextButton", {
-	Size = UDim2.new(0.45, 0, 0, 34), Position = UDim2.new(0, 12, 0, 168),
-	Text = "▶ Phát nhạc", Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Color3.new(1, 1, 1)
-}))
-mk(playBtn, "UICorner", {CornerRadius = UDim.new(0, 9)})
-
-local stopBtn = mk(frame, "TextButton", {
-	Size = UDim2.new(0.24, 0, 0, 34), Position = UDim2.new(0.49, 0, 0, 168),
-	BackgroundColor3 = Color3.fromRGB(34, 24, 38), Text = "■ Dừng", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.fromRGB(255, 125, 155)
-})
-mk(stopBtn, "UICorner", {CornerRadius = UDim.new(0, 9)})
-
-local loopBtn = mk(frame, "TextButton", {
-	AnchorPoint = Vector2.new(1, 0), Size = UDim2.new(0.21, 0, 0, 34), Position = UDim2.new(1, -12, 0, 168),
-	BackgroundColor3 = Color3.fromRGB(24, 32, 50), Text = "🔁 On", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.fromRGB(130, 215, 255)
-})
-mk(loopBtn, "UICorner", {CornerRadius = UDim.new(0, 9)})
-
--- Thanh âm lượng gọn
-local volBox = mk(frame, "Frame", {
-	Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 210),
-	BackgroundColor3 = Color3.fromRGB(18, 21, 31)
-})
-mk(volBox, "UICorner", {CornerRadius = UDim.new(0, 8)})
-local volDown = mk(volBox, "TextButton", {Size = UDim2.new(0, 34, 1, 0), BackgroundColor3 = Color3.fromRGB(26, 31, 46), Text = "−", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1, 1, 1)})
-mk(volDown, "UICorner", {CornerRadius = UDim.new(0, 8)})
-local volUp = mk(volBox, "TextButton", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 34, 1, 0), BackgroundColor3 = Color3.fromRGB(26, 31, 46), Text = "+", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1, 1, 1)})
-mk(volUp, "UICorner", {CornerRadius = UDim.new(0, 8)})
-local volLbl = mk(volBox, "TextLabel", {
-	Size = UDim2.new(1, -72, 1, 0), Position = UDim2.new(0, 36, 0, 0), BackgroundTransparency = 1,
-	Text = "VOLUME  100%", Font = Enum.Font.Code, TextSize = 11, TextColor3 = Color3.fromRGB(190, 210, 235)
-})
-
---== KHUNG VISUALIZER SÓNG NHẠC ==--
-local visBox = mk(frame, "Frame", {
-	Size = UDim2.new(1, -24, 0, 74), Position = UDim2.new(0, 12, 1, -86),
-	BackgroundColor3 = Color3.fromRGB(14, 17, 25), ClipsDescendants = true
-})
-mk(visBox, "UICorner", {CornerRadius = UDim.new(0, 11)})
-mk(visBox, "UIStroke", {Thickness = 1, Color = Color3.fromRGB(40, 48, 70), Transparency = 0.5})
-mk(visBox, "UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8)})
-
-local bars, heights, barCount = {}, {}, 24
-for i = 1, barCount do
-	local b = mk(visBox, "Frame", {
-		AnchorPoint = Vector2.new(0, 1), Size = UDim2.new((1 / barCount) - 0.012, 0, 0.08, 0),
-		Position = UDim2.new((i - 1) / barCount + 0.006, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0
-	})
-	mk(b, "UICorner", {CornerRadius = UDim.new(1, 0)})
-	regGrad(mk(b, "UIGradient", {Rotation = 90}))
-	bars[i], heights[i] = b, 0.08
+local vis = mk(ct, "Frame", {Size=UDim2.new(1,-24,0,72), Position=UDim2.new(0,12,1,-84), BackgroundColor3=Color3.fromRGB(12,15,22), BackgroundTransparency=0.35, ClipsDescendants=true})
+mk(vis, "UICorner", {CornerRadius=UDim.new(0,11)})
+mk(vis, "UIPadding", {PaddingLeft=UDim.new(0,10), PaddingRight=UDim.new(0,10), PaddingTop=UDim.new(0,8), PaddingBottom=UDim.new(0,8)})
+local bars, hs, cnt = {}, {}, 20
+for i = 1, cnt do
+	local b = mk(vis, "Frame", {AnchorPoint=Vector2.new(0,1), Size=UDim2.new((1/cnt)-0.012,0,0.08,0), Position=UDim2.new((i-1)/cnt+0.006,0,1,0), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0})
+	mk(b, "UICorner", {CornerRadius=UDim.new(1,0)})
+	rG(mk(b, "UIGradient", {Rotation=90}))
+	bars[i], hs[i] = b, 0.08
 end
 
---== ÁP DỤNG THEME ==--
-local function applyTheme(idx)
-	local th = THEMES[idx]
-	local seq = ColorSequence.new{ColorSequenceKeypoint.new(0, th.c1), ColorSequenceKeypoint.new(1, th.c2)}
-	for _, g in ipairs(themeObjects.grads) do g.Color = seq end
-	for _, a in ipairs(themeObjects.accents) do a.BackgroundColor3 = th.btn end
-	proTag.TextColor3 = th.c2
+local function setBG(src)
+	src = tostring(src or ""):gsub("^%s*(.-)%s*$", "%1")
+	if src == "" then return end
+	if src:match("^https?://") then
+		subLbl.Text = "⏳ Đang tải ảnh nền..."
+		task.spawn(function()
+			local okI, d = pcall(function() return game:HttpGet(src) end)
+			local gA = getcustomasset or getsynasset
+			if okI and d and #d > 100 and writefile and gA then
+				pcall(function() writefile("sah_bg.png", d) end)
+				local okA, a = pcall(function() return gA("sah_bg.png") end)
+				if okA and a then bgImg.Image, bgImg.Visible, bgOv.Visible, subLbl.Text = a, true, true, "✓ Đã đổi ảnh nền" return end
+			end
+			subLbl.Text = "⚠️ Không tải được link ảnh"
+		end)
+	else
+		local id = src:gsub("%D+", "")
+		if id ~= "" then bgImg.Image, bgImg.Visible, bgOv.Visible, subLbl.Text = "rbxassetid://"..id, true, true, "✓ Đã đặt ảnh ID: "..id end
+	end
 end
-applyTheme(1)
+if DEFAULT_BG ~= "" then setBG(DEFAULT_BG) end
 
-themeBtn.MouseButton1Click:Connect(function()
-	themeIdx = (themeIdx % #THEMES) + 1
-	applyTheme(themeIdx)
-	subStatus.Text = "Đã đổi giao diện: " .. THEMES[themeIdx].name
+bgBtn.MouseButton1Click:Connect(function()
+	if inp.Text ~= "" then setBG(inp.Text)
+	elseif bgImg.Visible then bgImg.Visible = not bgImg.Visible bgOv.Visible = bgImg.Visible
+	else subLbl.Text = "Dán ID hoặc link raw ảnh vào ô dưới rồi bấm 🖼️" end
 end)
 
---== ÂM THANH & ĐIỀU KHIỂN ==--
-local music = mk(SoundService, "Sound", {Name = "SAH_Music", Volume = 1, Looped = true})
-local bye = mk(SoundService, "Sound", {Name = "SAH_Bye", SoundId = "rbxassetid://123538420687965", Volume = 1})
-local loadedId, looping, draggingSeek = nil, true, false
-
-local function fmt(s)
-	s = math.max(0, math.floor(s or 0))
-	return string.format("%02d:%02d", math.floor(s / 60), s % 60)
+local function setTh(i)
+	local th = TH[i]
+	local sq = ColorSequence.new{ColorSequenceKeypoint.new(0,th.c1), ColorSequenceKeypoint.new(1,th.c2)}
+	for _, g in ipairs(grads) do g.Color = sq end
+	for _, a in ipairs(accs) do a.BackgroundColor3 = th.b end
 end
+setTh(1)
+thBtn.MouseButton1Click:Connect(function() tIdx = (tIdx % #TH) + 1 setTh(tIdx) subLbl.Text = "Theme: "..TH[tIdx].n end)
 
-local function setState(pill, pillCol, sub)
-	statePill.Text = pill
-	statePill.TextColor3 = pillCol
-	subStatus.Text = sub
-end
+local mus = mk(SS, "Sound", {Name="SAH_M", Volume=1, Looped=true})
+local bye = mk(SS, "Sound", {Name="SAH_B", SoundId="rbxassetid://123538420687965", Volume=1})
+local curId, loop, dragS = nil, true, false
+local function fmt(s) s = math.max(0, math.floor(s or 0)) return string.format("%02d:%02d", math.floor(s/60), s%60) end
+local function st(p, c, s) pill.Text, pill.TextColor3, subLbl.Text = p, c, s end
+local function sync() playBtn.Text = mus.IsPlaying and "⏸ Tạm dừng" or "▶ Phát nhạc" playBtn.BackgroundColor3 = mus.IsPlaying and Color3.fromRGB(215,135,25) or TH[tIdx].b end
 
-local function syncPlayUI()
-	if music.IsPlaying then
-		playBtn.Text = "⏸ Tạm dừng"
-		playBtn.BackgroundColor3 = Color3.fromRGB(215, 135, 25)
-	else
-		playBtn.Text = "▶ Phát nhạc"
-		playBtn.BackgroundColor3 = THEMES[themeIdx].btn
-	end
-end
-
-pasteBtn.MouseButton1Click:Connect(function()
-	local ok, clip = pcall(function() return getclipboard and getclipboard() end)
-	if ok and clip and clip ~= "" then
-		input.Text = tostring(clip)
-		subStatus.Text = "Đã dán nội dung từ bộ nhớ tạm"
-	else
-		subStatus.Text = "Hãy chạm vào ô nhập và dán thủ công"
-	end
+pstBtn.MouseButton1Click:Connect(function()
+	local ok, c = pcall(function() return getclipboard and getclipboard() end)
+	if ok and c and c ~= "" then inp.Text = tostring(c) subLbl.Text = "Đã dán từ bộ nhớ tạm" else subLbl.Text = "Hãy chạm ô nhập và dán thủ công" end
 end)
 
 playBtn.MouseButton1Click:Connect(function()
-	local id = string.gsub(tostring(input.Text or ""), "%D+", "")
-	if id == "" then
-		setState("ERROR", Color3.fromRGB(255, 100, 120), "Vui lòng nhập dãy số SoundId hợp lệ")
-		return
-	end
-	if loadedId == id and music.IsPlaying then
-		music:Pause()
-		syncPlayUI()
-		setState("PAUSED", Color3.fromRGB(255, 210, 100), "Đang tạm dừng • ID: " .. id)
-		return
-	end
-	if loadedId == id and not music.IsPlaying and music.TimePosition > 0 then
-		music:Resume()
-		syncPlayUI()
-		setState("PLAYING", Color3.fromRGB(100, 255, 180), "Đang phát • ID: " .. id)
-		return
-	end
-
-	loadedId = id
-	music:Stop()
-	music.TimePosition = 0
-	music.SoundId = "rbxassetid://" .. id
-	trackTitle.Text = "Đang tải thông tin..."
-	setState("LOADING", Color3.fromRGB(120, 200, 255), "Đang kết nối âm thanh ID: " .. id)
-
-	-- Lấy tên bài hát thật từ Roblox
+	local id = tostring(inp.Text or ""):gsub("%D+", "")
+	if id == "" then st("ERROR", Color3.fromRGB(255,110,130), "Nhập SoundId hợp lệ") return end
+	if curId == id and mus.IsPlaying then mus:Pause() sync() st("PAUSED", Color3.fromRGB(255,210,100), "Tạm dừng • "..id) return end
+	if curId == id and not mus.IsPlaying and mus.TimePosition > 0 then mus:Resume() sync() st("PLAYING", Color3.fromRGB(115,255,185), "Đang phát • "..id) return end
+	curId = id mus:Stop() mus.TimePosition = 0 mus.SoundId = "rbxassetid://"..id titleLbl.Text = "Đang tải..." st("LOAD", Color3.fromRGB(140,210,255), "Đang tải ID: "..id)
+	task.spawn(function() local ok, inf = pcall(function() return MS:GetProductInfo(tonumber(id)) end) if curId == id then titleLbl.Text = (ok and inf and inf.Name) or ("Track #"..id) end end)
 	task.spawn(function()
-		local okInfo, info = pcall(function() return MarketplaceService:GetProductInfo(tonumber(id)) end)
-		if loadedId == id then
-			trackTitle.Text = (okInfo and info and info.Name) or ("Track #" .. id)
-		end
-	end)
-
-	task.spawn(function()
-		local t = 0
-		while not music.IsLoaded and t < 5 and loadedId == id do
-			task.wait(0.1)
-			t += 0.1
-		end
-		if loadedId ~= id then return end
-		if music.IsLoaded and music.TimeLength > 0 then
-			music:Play()
-			syncPlayUI()
-			setState("PLAYING", Color3.fromRGB(100, 255, 180), "Chất lượng gốc • ID: " .. id)
-		else
-			loadedId = nil
-			trackTitle.Text = "Không thể phát âm thanh này"
-			syncPlayUI()
-			setState("BLOCKED", Color3.fromRGB(255, 100, 120), "ID bị khóa bản quyền hoặc không tồn tại")
-		end
+		local t = 0 while not mus.IsLoaded and t < 5 and curId == id do task.wait(0.1) t += 0.1 end
+		if curId ~= id then return end
+		if mus.IsLoaded and mus.TimeLength > 0 then mus:Play() sync() st("PLAYING", Color3.fromRGB(115,255,185), "Đang phát • ID: "..id)
+		else curId = nil titleLbl.Text = "Lỗi phát nhạc" sync() st("BLOCKED", Color3.fromRGB(255,110,130), "ID bị khóa hoặc không tồn tại") end
 	end)
 end)
 
-stopBtn.MouseButton1Click:Connect(function()
-	music:Stop()
-	music.TimePosition = 0
-	syncPlayUI()
-	setState("STOPPED", Color3.fromRGB(180, 195, 220), "Đã dừng phát nhạc")
-end)
+stopBtn.MouseButton1Click:Connect(function() mus:Stop() mus.TimePosition = 0 sync() st("STOP", Color3.fromRGB(195,210,230), "Đã dừng phát") end)
+loopBtn.MouseButton1Click:Connect(function() loop = not loop mus.Looped = loop loopBtn.Text = loop and "🔁 On" or "🔁 Off" end)
+vDn.MouseButton1Click:Connect(function() mus.Volume = math.clamp(mus.Volume-0.1,0,3) vLbl.Text = ("VOLUME %d%%"):format(math.floor(mus.Volume*100+0.5)) end)
+vUp.MouseButton1Click:Connect(function() mus.Volume = math.clamp(mus.Volume+0.1,0,3) vLbl.Text = ("VOLUME %d%%"):format(math.floor(mus.Volume*100+0.5)) end)
 
-loopBtn.MouseButton1Click:Connect(function()
-	looping = not looping
-	music.Looped = looping
-	loopBtn.Text = looping and "🔁 On" or "🔁 Off"
-	loopBtn.TextColor3 = looping and Color3.fromRGB(130, 215, 255) or Color3.fromRGB(130, 140, 165)
-end)
+local function uSeek(x) if mus.TimeLength > 0 then mus.TimePosition = math.clamp((x-sHit.AbsolutePosition.X)/sHit.AbsoluteSize.X,0,1)*mus.TimeLength end end
+sHit.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragS=true uSeek(i.Position.X) end end)
+UIS.InputChanged:Connect(function(i) if dragS and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then uSeek(i.Position.X) end end)
+UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragS=false end end)
 
-volDown.MouseButton1Click:Connect(function()
-	music.Volume = math.clamp(music.Volume - 0.1, 0, 3)
-	volLbl.Text = ("VOLUME  %d%%"):format(math.floor(music.Volume * 100 + 0.5))
-end)
+minBtn.MouseButton1Click:Connect(function() frame.Visible = false end)
+clsBtn.MouseButton1Click:Connect(function() mus:Stop() mus:Destroy() bye:Play() bye.Ended:Connect(function() if bye then bye:Destroy() end end) gui:Destroy() end)
 
-volUp.MouseButton1Click:Connect(function()
-	music.Volume = math.clamp(music.Volume + 0.1, 0, 3)
-	volLbl.Text = ("VOLUME  %d%%"):format(math.floor(music.Volume * 100 + 0.5))
-end)
-
--- Kéo trượt thanh tua
-local function updateSeek(posX)
-	if music.TimeLength > 0 then
-		local r = math.clamp((posX - seekHit.AbsolutePosition.X) / seekHit.AbsoluteSize.X, 0, 1)
-		music.TimePosition = r * music.TimeLength
-	end
-end
-
-seekHit.InputBegan:Connect(function(inp)
-	if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-		draggingSeek = true
-		updateSeek(inp.Position.X)
-	end
-end)
-
-UserInputService.InputChanged:Connect(function(inp)
-	if draggingSeek and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-		updateSeek(inp.Position.X)
-	end
-end)
-
-UserInputService.InputEnded:Connect(function(inp)
-	if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-		draggingSeek = false
-	end
-end)
-
--- Đóng / Thu gọn
-local function toggleHub(show)
-	if show == nil then show = not frame.Visible end
-	if show then
-		frame.Visible = true
-		frame.Size = UDim2.new(0, 315, 0, 308)
-		TweenService:Create(frame, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 340, 0, 332)}):Play()
-	else
-		frame.Visible = false
-	end
-end
-
-minBtn.MouseButton1Click:Connect(function() toggleHub(false) end)
-closeBtn.MouseButton1Click:Connect(function()
-	music:Stop()
-	music:Destroy()
-	bye:Play()
-	bye.Ended:Connect(function() if bye then bye:Destroy() end end)
-	gui:Destroy()
-end)
-
--- Kéo thả mượt chuẩn Mobile
-local function dragify(handle, target, onClick)
-	local drag, moved, activeInp, startMouse, startPos
-	handle.InputBegan:Connect(function(inp)
-		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-			drag, moved, activeInp, startMouse, startPos = true, false, inp, inp.Position, target.Position
-			inp.Changed:Connect(function()
-				if inp.UserInputState == Enum.UserInputState.End then
-					drag, activeInp = false, nil
-					if not moved and onClick then onClick() end
-				end
-			end)
+local function drag(h, t, cb)
+	local d, m, a, sM, sP
+	h.InputBegan:Connect(function(i)
+		if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+			d, m, a, sM, sP = true, false, i, i.Position, t.Position
+			i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d, a = false, nil if not m and cb then cb() end end end)
 		end
 	end)
-	UserInputService.InputChanged:Connect(function(inp)
-		if drag and inp == activeInp and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-			local d = inp.Position - startMouse
-			if d.Magnitude > 6 then moved = true end
-			target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+	UIS.InputChanged:Connect(function(i)
+		if d and i==a and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+			local dl = i.Position - sM if dl.Magnitude > 6 then m = true end
+			t.Position = UDim2.new(sP.X.Scale, sP.X.Offset+dl.X, sP.Y.Scale, sP.Y.Offset+dl.Y)
 		end
 	end)
 end
+drag(tBar, frame)
+drag(openBtn, openBtn, function() frame.Visible = not frame.Visible end)
 
-dragify(titleBar, frame)
-dragify(openBtn, openBtn, function() toggleHub() end)
-
---== VÒNG LẶP 60 FPS ==--
-local conn
-conn = RunService.RenderStepped:Connect(function(dt)
-	if not gui or not gui.Parent then conn:Disconnect() return end
-	local t = os.clock()
-	openGrad.Rotation = (t * 70) % 360
-
-	local loud = music.IsPlaying and (music.PlaybackLoudness or 0) or 0
-	local pulse = 50 + math.clamp(loud / 90, 0, 6)
-	openBtn.Size = UDim2.new(0, pulse, 0, pulse)
-
+local cn
+cn = RS.RenderStepped:Connect(function(dt)
+	if not gui or not gui.Parent then cn:Disconnect() return end
+	local t = os.clock() openG.Rotation = (t*70)%360
+	local ld = mus.IsPlaying and (mus.PlaybackLoudness or 0) or 0
+	local pl = 48 + math.clamp(ld/90, 0, 6) openBtn.Size = UDim2.new(0,pl,0,pl)
 	if frame.Visible then
-		mainGrad.Rotation = (t * 40) % 360
-		shadowGrad.Rotation = (t * 40) % 360
-		local len, pos = music.TimeLength, music.TimePosition
-		curTime.Text, maxTime.Text = fmt(pos), fmt(len)
-		seekFill.Size = UDim2.new(len > 0 and math.clamp(pos / len, 0, 1) or 0, 0, 1, 0)
-
-		local sp = math.clamp(dt * 20, 0, 1)
-		for i = 1, barCount do
+		mainG.Rotation = (t*40)%360
+		local l, p = mus.TimeLength, mus.TimePosition curT.Text, maxT.Text = fmt(p), fmt(l)
+		sFill.Size = UDim2.new(l>0 and math.clamp(p/l,0,1) or 0, 0, 1, 0)
+		local sp = math.clamp(dt*20, 0, 1)
+		for i = 1, cnt do
 			local th = 0.08
-			if music.IsPlaying and loud > 1 then
-				local center = 1 - math.abs((i - (barCount + 1) / 2) / (barCount / 2)) * 0.42
-				local wave = math.noise(t * 4.8, i * 0.4) * 0.5 + 0.5
-				th = math.clamp(((loud / 720) * center * 0.85) + (wave * 0.24), 0.09, 0.96)
+			if mus.IsPlaying and ld > 1 then
+				local c = 1 - math.abs((i-(cnt+1)/2)/(cnt/2))*0.42
+				local w = math.noise(t*4.8, i*0.4)*0.5 + 0.5
+				th = math.clamp(((ld/720)*c*0.85)+(w*0.24), 0.09, 0.96)
 			end
-			heights[i] = heights[i] + (th - heights[i]) * sp
-			bars[i].Size = UDim2.new(bars[i].Size.X.Scale, 0, heights[i], 0)
+			hs[i] = hs[i] + (th - hs[i])*sp
+			bars[i].Size = UDim2.new(bars[i].Size.X.Scale, 0, hs[i], 0)
 		end
 	end
 end)
-
-music.Ended:Connect(function()
-	if not looping then
-		syncPlayUI()
-		setState("ENDED", Color3.fromRGB(160, 210, 255), "Đã phát hết bài")
-	end
-end)
+mus.Ended:Connect(function() if not loop then sync() st("ENDED", Color3.fromRGB(160,210,255), "Đã phát hết bài") end end)
