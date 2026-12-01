@@ -458,4 +458,6 @@ end)
 music.Ended:Connect(function()
 	if not looping then
 		syncPlayUI()
-		setState("ENDED", Color3.fromRGB(160, 210, 255), "Đã p
+		setState("ENDED", Color3.fromRGB(160, 210, 255), "Đã phát hết bài")
+	end
+end)
